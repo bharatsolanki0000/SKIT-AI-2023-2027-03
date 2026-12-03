@@ -44,16 +44,14 @@ def test_user_document_creation_valid():
     user = UserDocument(
         _id="507f1f77bcf86cd799439011",
         email="student@camber.edu",
+        name="Alex Rivera",
         display_name="Alex Rivera",
-        auth_provider="firebase",
-        auth_provider_uid="firebase_uid_987654",
         is_active=True
     )
     assert user.id == "507f1f77bcf86cd799439011"
     assert user.email == "student@camber.edu"
+    assert user.name == "Alex Rivera"
     assert user.display_name == "Alex Rivera"
-    assert user.auth_provider == "firebase"
-    assert user.auth_provider_uid == "firebase_uid_987654"
     assert user.is_active is True
     assert isinstance(user.created_at, datetime)
     assert isinstance(user.updated_at, datetime)
@@ -61,7 +59,6 @@ def test_user_document_creation_valid():
 def test_user_document_email_normalization():
     user = UserDocument(
         email="   STUDENT.ALEX@Camber.EDU   ",
-        auth_provider_uid="uid_12345"
     )
     assert user.email == "student.alex@camber.edu"
 
@@ -69,7 +66,6 @@ def test_user_document_invalid_email():
     with pytest.raises(ValidationError):
         UserDocument(
             email="invalid-email-string",
-            auth_provider_uid="uid_12345"
         )
 
 

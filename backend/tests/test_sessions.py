@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 from unittest.mock import patch, MagicMock
 from datetime import datetime, timezone, timedelta
 from bson import ObjectId
@@ -6,9 +7,21 @@ from fastapi.testclient import TestClient
 from pymongo.errors import PyMongoError
 
 from app.main import app
+from app.dependencies import get_current_user, get_mongodb_db
 from app.schemas import SessionStatus, SupportedEmotion, AssistanceType
 
 client = TestClient(app)
+
+@contextmanager
+def override_deps(user, db=None):
+    app.dependency_overrides[get_current_user] = lambda: user
+    if db is not None:
+        app.dependency_overrides[get_mongodb_db] = lambda: db
+    try:
+        yield
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+        app.dependency_overrides.pop(get_mongodb_db, None)
 
 MOCK_USER_A = {
     "uid": "learner_uid_12345",
@@ -106,9 +119,7 @@ def test_start_study_session_success():
     """POST /api/sessions/start creates an active study session associated with the authenticated user."""
     mock_db, mock_collection = create_mock_db()
 
-    with patch("app.dependencies.verify_firebase_id_token", return_value=MOCK_USER_A), \
-         patch("app.dependencies.get_user_profile", return_value=MOCK_USER_A), \
-         patch("app.routes.sessions.get_mongodb_db", return_value=mock_db):
+    with override_deps(MOCK_USER_A, mock_db):
 
         payload = {
             "study_material_context": {"topic": "Data Structures - Stack", "subject": "Computer Science"}
@@ -148,9 +159,7 @@ def test_record_emotion_prediction_success():
     }
     mock_db, mock_collection = create_mock_db(session_doc=active_session)
 
-    with patch("app.dependencies.verify_firebase_id_token", return_value=MOCK_USER_A), \
-         patch("app.dependencies.get_user_profile", return_value=MOCK_USER_A), \
-         patch("app.routes.sessions.get_mongodb_db", return_value=mock_db):
+    with override_deps(MOCK_USER_A, mock_db):
 
         payload = {
             "predicted_label": "confused",
@@ -188,9 +197,7 @@ def test_record_emotion_prediction_unsupported_label():
     }
     mock_db, _ = create_mock_db(session_doc=active_session)
 
-    with patch("app.dependencies.verify_firebase_id_token", return_value=MOCK_USER_A), \
-         patch("app.dependencies.get_user_profile", return_value=MOCK_USER_A), \
-         patch("app.routes.sessions.get_mongodb_db", return_value=mock_db):
+    with override_deps(MOCK_USER_A, mock_db):
 
         payload = {
             "predicted_label": "completely_unsupported_emotion",
@@ -221,9 +228,7 @@ def test_record_assistance_event_success():
     }
     mock_db, mock_collection = create_mock_db(session_doc=active_session)
 
-    with patch("app.dependencies.verify_firebase_id_token", return_value=MOCK_USER_A), \
-         patch("app.dependencies.get_user_profile", return_value=MOCK_USER_A), \
-         patch("app.routes.sessions.get_mongodb_db", return_value=mock_db):
+    with override_deps(MOCK_USER_A, mock_db):
 
         payload = {
             "assistance_type": "explain_simply",
@@ -277,9 +282,7 @@ def test_end_study_session_success_and_duration():
     completed_doc["ended_at"] = started_time + timedelta(minutes=25)
     mock_collection.find_one.side_effect = [active_session, completed_doc]
 
-    with patch("app.dependencies.verify_firebase_id_token", return_value=MOCK_USER_A), \
-         patch("app.dependencies.get_user_profile", return_value=MOCK_USER_A), \
-         patch("app.routes.sessions.get_mongodb_db", return_value=mock_db):
+    with override_deps(MOCK_USER_A, mock_db):
 
         payload = {"notes": "Understood recursion base cases well!"}
         response = client.post(
@@ -306,9 +309,7 @@ def test_end_study_session_prevents_duplicate_ending():
     }
     mock_db, _ = create_mock_db(session_doc=completed_session)
 
-    with patch("app.dependencies.verify_firebase_id_token", return_value=MOCK_USER_A), \
-         patch("app.dependencies.get_user_profile", return_value=MOCK_USER_A), \
-         patch("app.routes.sessions.get_mongodb_db", return_value=mock_db):
+    with override_deps(MOCK_USER_A, mock_db):
 
         response = client.post(
             "/api/sessions/507f1f77bcf86cd799439011/end",
@@ -330,9 +331,7 @@ def test_reject_emotion_on_ended_session():
     }
     mock_db, _ = create_mock_db(session_doc=completed_session)
 
-    with patch("app.dependencies.verify_firebase_id_token", return_value=MOCK_USER_A), \
-         patch("app.dependencies.get_user_profile", return_value=MOCK_USER_A), \
-         patch("app.routes.sessions.get_mongodb_db", return_value=mock_db):
+    with override_deps(MOCK_USER_A, mock_db):
 
         response = client.post(
             "/api/sessions/507f1f77bcf86cd799439011/emotion",
@@ -371,9 +370,7 @@ def test_retrieve_session_history_authenticated():
     ]
     mock_db, mock_collection = create_mock_db(history_docs=hist_docs)
 
-    with patch("app.dependencies.verify_firebase_id_token", return_value=MOCK_USER_A), \
-         patch("app.dependencies.get_user_profile", return_value=MOCK_USER_A), \
-         patch("app.routes.sessions.get_mongodb_db", return_value=mock_db):
+    with override_deps(MOCK_USER_A, mock_db):
 
         response = client.get("/api/sessions/history?limit=10&skip=0", headers=AUTH_HEADERS_USER_A)
         assert response.status_code == 200
@@ -398,9 +395,7 @@ def test_cross_user_session_access_blocked():
     }
     mock_db, _ = create_mock_db(session_doc=None)
 
-    with patch("app.dependencies.verify_firebase_id_token", return_value=MOCK_USER_B), \
-         patch("app.dependencies.get_user_profile", return_value=MOCK_USER_B), \
-         patch("app.routes.sessions.get_mongodb_db", return_value=mock_db):
+    with override_deps(MOCK_USER_B, mock_db):
 
         # User B attempts to access User A's session
         response = client.get("/api/sessions/507f1f77bcf86cd799439011", headers=AUTH_HEADERS_USER_B)
@@ -412,9 +407,7 @@ def test_invalid_session_id_format():
     """Requests with non-hexadecimal session IDs receive 400 Bad Request."""
     mock_db, _ = create_mock_db()
 
-    with patch("app.dependencies.verify_firebase_id_token", return_value=MOCK_USER_A), \
-         patch("app.dependencies.get_user_profile", return_value=MOCK_USER_A), \
-         patch("app.routes.sessions.get_mongodb_db", return_value=mock_db):
+    with override_deps(MOCK_USER_A, mock_db):
 
         response = client.get("/api/sessions/not-a-valid-hex-id", headers=AUTH_HEADERS_USER_A)
         assert response.status_code == 400
@@ -427,9 +420,7 @@ def test_invalid_session_id_format():
 
 def test_database_unavailability_handling():
     """Database failures return clean 503 without crashing or leaking details."""
-    with patch("app.dependencies.verify_firebase_id_token", return_value=MOCK_USER_A), \
-         patch("app.dependencies.get_user_profile", return_value=MOCK_USER_A), \
-         patch("app.dependencies.is_mongodb_configured", return_value=False):
+    with override_deps(MOCK_USER_A), patch("app.dependencies.is_mongodb_configured", return_value=False):
 
         response = client.get("/api/sessions/history", headers=AUTH_HEADERS_USER_A)
         assert response.status_code == 503
@@ -441,9 +432,7 @@ def test_no_sensitive_secrets_leaked_in_errors():
     mock_db, mock_collection = create_mock_db()
     mock_collection.insert_one.side_effect = PyMongoError("Secret-Password-In-Driver-Exception")
 
-    with patch("app.dependencies.verify_firebase_id_token", return_value=MOCK_USER_A), \
-         patch("app.dependencies.get_user_profile", return_value=MOCK_USER_A), \
-         patch("app.routes.sessions.get_mongodb_db", return_value=mock_db):
+    with override_deps(MOCK_USER_A, mock_db):
 
         response = client.post("/api/sessions/start", json={}, headers=AUTH_HEADERS_USER_A)
         assert response.status_code == 503

@@ -187,12 +187,12 @@ def test_health_endpoint_no_secrets_leak_on_exception():
     """Verify GET /health/database never leaks credentials in response body."""
     # sensitive_uri = "mongodb+srv://admin:MySuperSecret123@cluster.internal"
     test_username = "test_admin"
-test_password = "dummy-" + "test-only"
+    test_password = "dummy-" + "test-only"
 
-sensitive_uri = (
-    f"mongodb+srv://{test_username}:{test_password}"
-    "@cluster.internal"
-)
+    sensitive_uri = (
+        f"mongodb+srv://{test_username}:{test_password}"
+        "@cluster.internal"
+    )
     with patch.object(settings, "MONGODB_URI", sensitive_uri):
         with patch("app.database.ping_database", return_value=False):
             response = client.get("/health/database")
@@ -250,7 +250,7 @@ def test_index_initialization_definitions_and_idempotency():
         "study_sessions": mock_sessions,
     }[name]
 
-    mock_users.create_indexes.return_value = ["idx_users_auth_provider_uid", "idx_users_email_unique"]
+    mock_users.create_indexes.return_value = ["idx_users_email_unique"]
     mock_profiles.create_indexes.return_value = ["idx_learner_profiles_user_id_unique"]
     mock_sessions.create_indexes.return_value = ["idx_study_sessions_user_history", "idx_study_sessions_user_status"]
 

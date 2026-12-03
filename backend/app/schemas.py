@@ -316,9 +316,8 @@ class SessionSummary(BaseModel):
 
 class UserBase(BaseModel):
     email: EmailStr = Field(..., description="Normalized user email address")
+    name: Optional[str] = Field(default=None, max_length=100, description="User's full name")
     display_name: Optional[str] = Field(default=None, max_length=100, description="User's display or chosen name")
-    auth_provider: str = Field(default="firebase", description="Authentication provider identifier (e.g. firebase)")
-    auth_provider_uid: str = Field(..., min_length=1, description="External authentication identifier (e.g. Firebase UID)")
     is_active: bool = Field(default=True, description="Account active status")
 
     @field_validator("email", mode="before")
@@ -337,6 +336,7 @@ class UserUpdate(BaseModel):
 
 class UserDocument(UserBase):
     id: Optional[str] = Field(default=None, alias="_id", description="MongoDB Document Identifier")
+    password_hash: Optional[str] = Field(default=None, description="bcrypt password hash")
     created_at: datetime = Field(default_factory=utc_now, description="UTC account creation timestamp")
     updated_at: datetime = Field(default_factory=utc_now, description="UTC last modification timestamp")
 
@@ -645,7 +645,7 @@ def derive_learner_profile_from_questionnaire(user_id: str, answers: Dict[str, A
 # -----------------------------------------------------------------------------
 
 class LearnerProfileBase(BaseModel):
-    user_id: str = Field(..., description="Reference to the verified user identity (MongoDB ObjectId or Firebase UID)")
+    user_id: str = Field(..., description="Reference to the verified user identity (MongoDB User ObjectId string)")
     learning_goals: List[str] = Field(
         default_factory=list,
         max_length=20,

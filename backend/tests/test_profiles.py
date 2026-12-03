@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 from unittest.mock import patch, MagicMock
 from datetime import datetime, timezone
 import pytest
@@ -6,8 +7,20 @@ from pymongo.errors import DuplicateKeyError
 from bson import ObjectId
 
 from app.main import app
+from app.dependencies import get_current_user, get_mongodb_db
 
 client = TestClient(app)
+
+@contextmanager
+def override_deps(user, db=None):
+    app.dependency_overrides[get_current_user] = lambda: user
+    if db is not None:
+        app.dependency_overrides[get_mongodb_db] = lambda: db
+    try:
+        yield
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+        app.dependency_overrides.pop(get_mongodb_db, None)
 
 # Helper fixtures and constants
 VALID_QUESTIONNAIRE_ANSWERS = {
@@ -89,9 +102,7 @@ def test_create_profile_questionnaire_success():
     """
     mock_db, mock_collection = create_mock_db(profile_doc=None)
 
-    with patch("app.dependencies.verify_firebase_id_token", return_value=MOCK_USER), \
-         patch("app.dependencies.get_user_profile", return_value=MOCK_USER), \
-         patch("app.routes.profiles.get_mongodb_db", return_value=mock_db):
+    with override_deps(MOCK_USER, mock_db):
 
         payload = {
             "submittedAt": "2026-11-12T10:00:00Z",
@@ -121,9 +132,7 @@ def test_create_profile_questionnaire_alias_endpoint():
     """
     mock_db, mock_collection = create_mock_db(profile_doc=None)
 
-    with patch("app.dependencies.verify_firebase_id_token", return_value=MOCK_USER), \
-         patch("app.dependencies.get_user_profile", return_value=MOCK_USER), \
-         patch("app.routes.profiles.get_mongodb_db", return_value=mock_db):
+    with override_deps(MOCK_USER, mock_db):
 
         payload = {"answers": VALID_QUESTIONNAIRE_ANSWERS}
         response = client.post("/api/learner-profile/questionnaire", json=payload, headers=AUTH_HEADERS)
@@ -145,9 +154,7 @@ def test_create_profile_missing_required_questions():
         # Missing remaining 13 questions
     }
 
-    with patch("app.dependencies.verify_firebase_id_token", return_value=MOCK_USER), \
-         patch("app.dependencies.get_user_profile", return_value=MOCK_USER), \
-         patch("app.routes.profiles.get_mongodb_db", return_value=mock_db):
+    with override_deps(MOCK_USER, mock_db):
 
         response = client.post("/api/profiles", json={"answers": incomplete_answers}, headers=AUTH_HEADERS)
         assert response.status_code == 422
@@ -161,9 +168,7 @@ def test_create_profile_invalid_single_choice_option():
     invalid_answers = dict(VALID_QUESTIONNAIRE_ANSWERS)
     invalid_answers["Q4"] = "NonExistentOption"
 
-    with patch("app.dependencies.verify_firebase_id_token", return_value=MOCK_USER), \
-         patch("app.dependencies.get_user_profile", return_value=MOCK_USER), \
-         patch("app.routes.profiles.get_mongodb_db", return_value=mock_db):
+    with override_deps(MOCK_USER, mock_db):
 
         response = client.post("/api/profiles", json={"answers": invalid_answers}, headers=AUTH_HEADERS)
         assert response.status_code == 422
@@ -177,9 +182,7 @@ def test_create_profile_invalid_multiple_choice_option():
     invalid_answers = dict(VALID_QUESTIONNAIRE_ANSWERS)
     invalid_answers["Q18"] = ["Math", "RocketScience101"]
 
-    with patch("app.dependencies.verify_firebase_id_token", return_value=MOCK_USER), \
-         patch("app.dependencies.get_user_profile", return_value=MOCK_USER), \
-         patch("app.routes.profiles.get_mongodb_db", return_value=mock_db):
+    with override_deps(MOCK_USER, mock_db):
 
         response = client.post("/api/profiles", json={"answers": invalid_answers}, headers=AUTH_HEADERS)
         assert response.status_code == 422
@@ -196,9 +199,7 @@ def test_create_profile_q21_mutual_exclusivity():
     invalid_answers = dict(VALID_QUESTIONNAIRE_ANSWERS)
     invalid_answers["Q21"] = ["None of these", "Staying focused"]
 
-    with patch("app.dependencies.verify_firebase_id_token", return_value=MOCK_USER), \
-         patch("app.dependencies.get_user_profile", return_value=MOCK_USER), \
-         patch("app.routes.profiles.get_mongodb_db", return_value=mock_db):
+    with override_deps(MOCK_USER, mock_db):
 
         response = client.post("/api/profiles", json={"answers": invalid_answers}, headers=AUTH_HEADERS)
         assert response.status_code == 422
@@ -226,9 +227,7 @@ def test_create_profile_duplicate_conflict():
     }
     mock_db, _ = create_mock_db(profile_doc=existing_doc)
 
-    with patch("app.dependencies.verify_firebase_id_token", return_value=MOCK_USER), \
-         patch("app.dependencies.get_user_profile", return_value=MOCK_USER), \
-         patch("app.routes.profiles.get_mongodb_db", return_value=mock_db):
+    with override_deps(MOCK_USER, mock_db):
 
         response = client.post("/api/profiles", json={"answers": VALID_QUESTIONNAIRE_ANSWERS}, headers=AUTH_HEADERS)
         assert response.status_code == 409
@@ -240,9 +239,7 @@ def test_create_profile_duplicate_key_error():
     mock_db, mock_collection = create_mock_db(profile_doc=None)
     mock_collection.insert_one.side_effect = DuplicateKeyError("E11000 duplicate key error")
 
-    with patch("app.dependencies.verify_firebase_id_token", return_value=MOCK_USER), \
-         patch("app.dependencies.get_user_profile", return_value=MOCK_USER), \
-         patch("app.routes.profiles.get_mongodb_db", return_value=mock_db):
+    with override_deps(MOCK_USER, mock_db):
 
         response = client.post("/api/profiles", json={"answers": VALID_QUESTIONNAIRE_ANSWERS}, headers=AUTH_HEADERS)
         assert response.status_code == 409
@@ -270,9 +267,7 @@ def test_get_my_profile_success():
     }
     mock_db, _ = create_mock_db(profile_doc=profile_doc)
 
-    with patch("app.dependencies.verify_firebase_id_token", return_value=MOCK_USER), \
-         patch("app.dependencies.get_user_profile", return_value=MOCK_USER), \
-         patch("app.routes.profiles.get_mongodb_db", return_value=mock_db):
+    with override_deps(MOCK_USER, mock_db):
 
         response = client.get("/api/profiles/me", headers=AUTH_HEADERS)
         assert response.status_code == 200
@@ -286,9 +281,7 @@ def test_get_my_profile_not_found():
     """GET /api/profiles/me returns 404 Not Found when profile does not exist."""
     mock_db, _ = create_mock_db(profile_doc=None)
 
-    with patch("app.dependencies.verify_firebase_id_token", return_value=MOCK_USER), \
-         patch("app.dependencies.get_user_profile", return_value=MOCK_USER), \
-         patch("app.routes.profiles.get_mongodb_db", return_value=mock_db):
+    with override_deps(MOCK_USER, mock_db):
 
         response = client.get("/api/profiles/me", headers=AUTH_HEADERS)
         assert response.status_code == 404
@@ -302,9 +295,7 @@ def test_get_profile_by_user_id_user_isolation():
     """
     mock_db, _ = create_mock_db(profile_doc=None)
 
-    with patch("app.dependencies.verify_firebase_id_token", return_value=MOCK_USER), \
-         patch("app.dependencies.get_user_profile", return_value=MOCK_USER), \
-         patch("app.routes.profiles.get_mongodb_db", return_value=mock_db):
+    with override_deps(MOCK_USER, mock_db):
 
         # Attempt to access another user's profile
         response = client.get("/api/profiles/victim_user_999", headers=AUTH_HEADERS)
@@ -340,9 +331,7 @@ def test_update_my_profile_success():
     updated_doc["preferred_explanation_style"] = "analogy"
     mock_collection.find_one.side_effect = [existing_doc, updated_doc]
 
-    with patch("app.dependencies.verify_firebase_id_token", return_value=MOCK_USER), \
-         patch("app.dependencies.get_user_profile", return_value=MOCK_USER), \
-         patch("app.routes.profiles.get_mongodb_db", return_value=mock_db):
+    with override_deps(MOCK_USER, mock_db):
 
         payload = {
             "learning_goals": ["Master Machine Learning", "Ace Linear Algebra"],
@@ -385,9 +374,7 @@ def test_update_my_profile_prevents_changing_user_id_or_created_at():
     mock_db, mock_collection = create_mock_db(profile_doc=existing_doc)
     mock_collection.find_one.side_effect = [existing_doc, existing_doc]
 
-    with patch("app.dependencies.verify_firebase_id_token", return_value=MOCK_USER), \
-         patch("app.dependencies.get_user_profile", return_value=MOCK_USER), \
-         patch("app.routes.profiles.get_mongodb_db", return_value=mock_db):
+    with override_deps(MOCK_USER, mock_db):
 
         payload = {
             "user_id": "malicious_hacker_uid",
