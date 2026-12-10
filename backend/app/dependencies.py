@@ -1,70 +1,17 @@
 import logging
 from typing import Dict, Any, Optional
 
+from bson import ObjectId
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from firebase_admin import auth
+from pymongo.errors import PyMongoError
 
-from app.firebase import verify_firebase_id_token, get_user_profile, FIREBASE_INITIALIZED
+from app.database import COLLECTION_USERS, is_mongodb_configured, get_database
+from app.security import decode_access_token
 
 logger = logging.getLogger("camber.dependencies")
 
 security = HTTPBearer(auto_error=False)
-
-def get_current_user(
-    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security)
-) -> Dict[str, Any]:
-    """
-    FastAPI dependency that extracts and verifies the Firebase ID token from the
-    Authorization: Bearer <id_token> header.
-    
-    Returns the authenticated user dict: {"uid": "...", "name": "...", "email": "..."}
-    Raises 401 Unauthorized if missing or invalid.
-    """
-    if not credentials or not credentials.credentials:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authorization token is missing or malformed.",
-            headers={"WWW-Authenticate": "Bearer"}
-        )
-    
-    id_token = credentials.credentials
-    decoded_token = verify_firebase_id_token(id_token)
-    
-    uid = decoded_token.get("uid")
-    if not uid:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid token content: missing UID.",
-            headers={"WWW-Authenticate": "Bearer"}
-        )
-    
-    # Try fetching profile from Firestore
-    profile = get_user_profile(uid)
-    if profile:
-        return {
-            "uid": uid,
-            "name": profile.get("name", decoded_token.get("name", "")),
-            "email": profile.get("email", decoded_token.get("email", ""))
-        }
-    
-    # Fallback to Firebase Auth user record or token claims
-    name = decoded_token.get("name", "")
-    email = decoded_token.get("email", "")
-    
-    if FIREBASE_INITIALIZED and (not name or not email):
-        try:
-            user_record = auth.get_user(uid)
-            name = name or user_record.display_name or ""
-            email = email or user_record.email or ""
-        except Exception as e:
-            logger.warning(f"Could not fetch UserRecord for {uid}: {e}")
-            
-    return {
-        "uid": uid,
-        "name": name,
-        "email": email
-    }
 
 
 def get_mongodb_db():
@@ -72,16 +19,83 @@ def get_mongodb_db():
     FastAPI dependency that returns the active MongoDB Database instance.
     Fails safely with HTTP 503 if unconfigured or unreachable without leaking credentials.
     """
-    from app.database import is_mongodb_configured, get_database
     if not is_mongodb_configured():
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="MongoDB is not configured on the server."
+            detail="MongoDB is not configured on the server.",
         )
     try:
         return get_database()
     except Exception:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Database connection is unavailable."
+            detail="Database connection is unavailable.",
         )
+
+
+def get_current_user(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
+) -> Dict[str, Any]:
+    """
+    FastAPI dependency that extracts and verifies the JWT access token from the
+    Authorization: Bearer <access_token> header and loads the user from MongoDB.
+
+    Returns the authenticated user dict: {"uid": "...", "name": "...", "email": "..."}.
+    Raises 401 Unauthorized if missing, invalid, expired, or inactive.
+    """
+    if not credentials or not credentials.credentials:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authorization token is missing or malformed.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    payload = decode_access_token(credentials.credentials)
+
+    uid = payload.get("sub") or payload.get("uid")
+    if not uid or not isinstance(uid, str):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token content: missing UID.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    if not ObjectId.is_valid(uid):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token content: invalid user identifier.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    db = get_mongodb_db()
+    try:
+        user_doc = db[COLLECTION_USERS].find_one({"_id": ObjectId(uid)})
+    except PyMongoError:
+        logger.error("Database error while loading authenticated user.")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database connection is unavailable.",
+        )
+
+    if not user_doc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User account not found.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    if user_doc.get("is_active") is False:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="This user account has been disabled.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    name = user_doc.get("name") or user_doc.get("display_name") or ""
+    email = user_doc.get("email", "")
+
+    return {
+        "uid": str(user_doc["_id"]),
+        "name": name,
+        "email": email,
+    }

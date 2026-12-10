@@ -197,9 +197,8 @@ def get_study_sessions_collection(db_name: Optional[str] = None) -> Collection:
 
 def init_indexes(db: Optional[Database] = None) -> Dict[str, List[str]]:
     """
-    Safely and idempotently creates the 5 approved Sprint 1 indexes:
+    Safely and idempotently creates the 4 active MongoDB indexes:
     1. users:
-       - idx_users_auth_provider_uid (auth_provider_uid ASC, unique=True)
        - idx_users_email_unique (email ASC, unique=True)
     2. learner_profiles:
        - idx_learner_profiles_user_id_unique (user_id ASC, unique=True)
@@ -219,11 +218,6 @@ def init_indexes(db: Optional[Database] = None) -> Dict[str, List[str]]:
         # 1. USERS COLLECTION INDEXES
         users_col = db[COLLECTION_USERS]
         users_indexes = [
-            IndexModel(
-                [("auth_provider_uid", ASCENDING)],
-                unique=True,
-                name="idx_users_auth_provider_uid"
-            ),
             IndexModel(
                 [("email", ASCENDING)],
                 unique=True,
