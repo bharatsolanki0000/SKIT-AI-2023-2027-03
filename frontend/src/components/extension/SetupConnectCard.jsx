@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import camberLogo from '../../assets/camber-logo.png';
-import camberWelcomeImg from '../../assets/camber/camber-welcome.png';
+import { CamberLeafBadge } from './WelcomeCard';
+import bannerMascotImg from './assets/banner-mascot.png';
 import {
   extensionLaunchService,
   EXTENSION_STATUS,
@@ -52,13 +52,11 @@ export default function SetupConnectCard({ onNavigate, onStartStudySession }) {
       if (onStartStudySession) {
         onStartStudySession();
       } else if (onNavigate) {
-        // Return to dashboard or active session view
         setTimeout(() => {
           onNavigate('/dashboard');
         }, 600);
       }
     } else {
-      // Friendly, encouraging message as requested in prompt Section 11
       setBannerFeedbackMessage(
         "Almost there! Let's connect your CAMBER extension first. ♡"
       );
@@ -67,35 +65,41 @@ export default function SetupConnectCard({ onNavigate, onStartStudySession }) {
 
   return (
     <article className="launch-card card-setup-connect" aria-labelledby="setup-card-heading">
-      {/* Outer Card Top Header with Brand and Handwritten Note */}
+      {/* Top Header with Brand and Handwritten Note */}
       <div className="card-top-bar card-top-bar-split">
-        <div className="card-brand-badge">
-          <img src={camberLogo} alt="CAMBER" className="card-brand-icon" />
-          <span className="card-brand-text">CAMBER</span>
-        </div>
+        <CamberLeafBadge />
 
         {/* Upper-Right Handwritten Encouragement */}
         <div className="steps-away-handwritten" aria-hidden="true">
-          <span className="steps-away-text">
-            You're just<br />a few steps away!
-          </span>
-          <span className="steps-away-decor">💛🍃</span>
+          <div className="steps-away-lines">
+            <span className="steps-away-line">You're just</span>
+            <span className="steps-away-line steps-away-indent">a few steps away!</span>
+          </div>
+          <div className="steps-away-decor-icons">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="#D99457">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+            </svg>
+            <svg width="16" height="14" viewBox="0 0 24 22" fill="none">
+              <path d="M12 19 C13 11 18 6 22 4 C21 11 17 16 12 19 Z" fill="#81A684" stroke="#537857" strokeWidth="1.2" />
+              <path d="M12 19 C10 13 6 9 2 8 C4 14 8 17 12 19 Z" fill="#9EBE99" stroke="#537857" strokeWidth="1.2" />
+            </svg>
+          </div>
         </div>
       </div>
 
-      {/* Warm Cream Inner Card Container */}
-      <div className="card-inner-surface">
+      {/* Main Content */}
+      <div className="card-body-content">
         {/* Main Heading with Hand-drawn Underline */}
         <div className="card-heading-group">
           <h2 id="setup-card-heading" className="card-title">
             Install & Connect<br />your Extension
           </h2>
           <div className="handdrawn-underline" aria-hidden="true">
-            <svg width="120" height="8" viewBox="0 0 120 8" fill="none">
+            <svg width="108" height="8" viewBox="0 0 108 8" fill="none">
               <path
-                d="M3 5 C30 2, 70 6, 117 3.5"
-                stroke="#E5B842"
-                strokeWidth="3.5"
+                d="M2 5.2 C28 2.2, 66 5.8, 106 3.4"
+                stroke="#EAB443"
+                strokeWidth="3.2"
                 strokeLinecap="round"
               />
             </svg>
@@ -110,12 +114,12 @@ export default function SetupConnectCard({ onNavigate, onStartStudySession }) {
           </div>
         )}
 
-        {/* Three Distinct Setup Areas */}
-        <div className="setup-areas-stack">
+        {/* Unified Setup Steps 1 & 2 Card */}
+        <div className="setup-steps-panel">
           {/* AREA 1: Install the Chrome Extension */}
-          <section className="setup-area-box area-install" aria-label="Step 1: Install Chrome Extension">
+          <section className="setup-step-row area-install" aria-label="Step 1: Install Chrome Extension">
             <div className="setup-box-left">
-              <div className="step-circle-badge badge-blue" aria-hidden="true">1</div>
+              <div className="step-circle-badge" aria-hidden="true">1</div>
               <div className="step-text-wrap">
                 <h3 className="setup-step-heading">Install the Chrome Extension</h3>
                 <p className="setup-step-desc">
@@ -124,22 +128,15 @@ export default function SetupConnectCard({ onNavigate, onStartStudySession }) {
               </div>
             </div>
 
-            <div className="setup-box-right">
-              {/* Google Chrome Logo */}
+            <div className="setup-install-right">
+              {/* Google Chrome Logo stacked above button */}
               <div className="chrome-logo-wrapper" title="Google Chrome" aria-hidden="true">
-                <svg width="34" height="34" viewBox="0 0 48 48" fill="none">
-                  <circle cx="24" cy="24" r="11" fill="#FFFFFF" />
-                  <circle cx="24" cy="24" r="8" fill="#4285F4" />
-                  {/* Top Red */}
-                  <path d="M24 4 C31.5 4 38 8 41.5 14 L24 24 L24 4 Z" fill="#EA4335" />
-                  <path d="M24 4 L41.5 14 C37.8 8.1 31.4 4 24 4 Z" fill="#EA4335" />
-                  <path d="M10 24 C10 16.3 16.2 10 24 10 L37.8 10 C34 4 24 4 24 4 C13 4 4 13 4 24 Z" fill="#EA4335" opacity="0.9" />
-                  {/* Yellow Right-Bottom */}
-                  <path d="M44 24 C44 35 35 44 24 44 L31 32 L41.5 14 C43.1 17 44 20.4 44 24 Z" fill="#FBBC05" />
-                  {/* Green Bottom-Left */}
-                  <path d="M24 44 C13 44 4 35 4 24 L17.5 24 L24 35.2 C19.5 35.2 16 31.7 16 27.2 L7.8 13 C5.4 16.2 4 20 4 24 C4 35 13 44 24 44 Z" fill="#34A853" />
-                  <circle cx="24" cy="24" r="9" fill="#FFFFFF" />
-                  <circle cx="24" cy="24" r="7.5" fill="#1A73E8" />
+                <svg width="32" height="32" viewBox="0 0 48 48" fill="none">
+                  <circle cx="24" cy="24" r="20" fill="#FBBC05" />
+                  <path d="M24 4 A20 20 0 0 1 41.3 14 H24 L15.3 29 L6.7 14 A20 20 0 0 1 24 4 Z" fill="#EA4335" />
+                  <path d="M6.7 14 A20 20 0 0 0 24 44 L32.7 29 L24 24 L15.3 29 L6.7 14 Z" fill="#34A853" />
+                  <circle cx="24" cy="24" r="9.5" fill="#FFFFFF" />
+                  <circle cx="24" cy="24" r="7.5" fill="#4285F4" />
                 </svg>
               </div>
 
@@ -150,16 +147,20 @@ export default function SetupConnectCard({ onNavigate, onStartStudySession }) {
                 onClick={handleAddToChrome}
                 aria-label="Add CAMBER Extension to Google Chrome"
               >
-                <span className="puzzle-icon" aria-hidden="true">🧩</span>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true">
+                  <path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5a2.5 2.5 0 0 1 0 5H2V20c0 1.1.9 2 2 2h3.8v-1.5a2.5 2.5 0 0 1 5 0V22H17c1.1 0 2-.9 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z" />
+                </svg>
                 <span className="btn-label">Add to Chrome</span>
               </button>
             </div>
           </section>
 
+          <div className="setup-steps-divider" aria-hidden="true" />
+
           {/* AREA 2: Connect with CAMBER */}
-          <section className="setup-area-box area-connect" aria-label="Step 2: Connect with CAMBER">
+          <section className="setup-step-row area-connect" aria-label="Step 2: Connect with CAMBER">
             <div className="setup-box-left">
-              <div className="step-circle-badge badge-blue" aria-hidden="true">2</div>
+              <div className="step-circle-badge" aria-hidden="true">2</div>
               <div className="step-text-wrap">
                 <h3 className="setup-step-heading">Connect with CAMBER</h3>
                 <p className="setup-step-desc">
@@ -168,103 +169,127 @@ export default function SetupConnectCard({ onNavigate, onStartStudySession }) {
               </div>
             </div>
 
-            <div className="setup-box-right">
-              {/* Mini Browser Extension Popup Replica */}
-              <div className="mini-extension-popup-replica" role="region" aria-label="Extension Popup Status">
-                <div className="replica-top">
-                  <span className="replica-puzzle">🧩</span>
+            <div className="setup-connect-right">
+              {/* Mini Chrome Toolbar + Popup Replica matching reference */}
+              <div className="mini-extension-showcase" role="region" aria-label="Extension Popup Status">
+                {/* Tiny toolbar strip peeking behind */}
+                <div className="mini-toolbar-strip" aria-hidden="true">
+                  <span className="mini-toolbar-bar" />
+                  <span className="mini-toolbar-puzzle">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="#5E9768">
+                      <path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5a2.5 2.5 0 0 1 0 5H2V20c0 1.1.9 2 2 2h3.8v-1.5a2.5 2.5 0 0 1 5 0V22H17c1.1 0 2-.9 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z" />
+                    </svg>
+                  </span>
+                </div>
+
+                {/* Overlapping Popup Card */}
+                <div className="mini-extension-popup-replica">
                   <div className="replica-brand">
-                    <img src={camberLogo} alt="" className="replica-logo" />
+                    <svg width="13" height="12" viewBox="0 0 24 22" fill="none" aria-hidden="true">
+                      <path d="M11 18 C12 10 17 5 22 3 C21 10 17 15 11 18 Z" fill="#6E9A75" />
+                      <path d="M11 18 C9 12 5 8 2 7 C4 13 7 16 11 18 Z" fill="#8FB58D" />
+                    </svg>
                     <span className="replica-name">CAMBER</span>
                   </div>
-                </div>
 
-                <div className="replica-status-row">
-                  {connectionStatus === EXTENSION_STATUS.NOT_CONNECTED && (
-                    <div className="replica-pill status-disconnected">
-                      <span className="status-indicator-dot dot-gray" aria-hidden="true" />
-                      <span>Not connected</span>
-                    </div>
-                  )}
+                  <div className="replica-status-actions">
+                    {connectionStatus === EXTENSION_STATUS.NOT_CONNECTED && (
+                      <div className="replica-status-pill status-disconnected">
+                        <span className="status-dot dot-gray" aria-hidden="true" />
+                        <span>Not connected</span>
+                      </div>
+                    )}
 
-                  {connectionStatus === EXTENSION_STATUS.CHECKING && (
-                    <div className="replica-pill status-checking">
-                      <span className="status-indicator-dot dot-amber" aria-hidden="true" />
-                      <span>Connecting...</span>
-                    </div>
-                  )}
+                    {connectionStatus === EXTENSION_STATUS.CHECKING && (
+                      <div className="replica-status-pill status-checking">
+                        <span className="status-dot dot-amber" aria-hidden="true" />
+                        <span>Connecting...</span>
+                      </div>
+                    )}
 
-                  {connectionStatus === EXTENSION_STATUS.CONNECTED && (
-                    <div className="replica-pill status-connected">
-                      <span className="status-indicator-dot dot-green" aria-hidden="true" />
-                      <span>Connected</span>
-                    </div>
-                  )}
+                    {connectionStatus === EXTENSION_STATUS.CONNECTED && (
+                      <div className="replica-status-pill status-connected">
+                        <span aria-hidden="true">✓</span>
+                        <span>Connected</span>
+                      </div>
+                    )}
 
-                  <button
-                    type="button"
-                    className="btn-check-connection"
-                    onClick={handleCheckConnection}
-                    title="Check connection with installed extension"
-                    disabled={connectionStatus === EXTENSION_STATUS.CHECKING}
-                  >
-                    Check
-                  </button>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* AREA 3: Now, Open Your Study Material */}
-          <section className="setup-area-box area-study-material" aria-label="Study Material Requirement">
-            <h3 className="study-material-title">Now, open your study material</h3>
-
-            <div className="study-material-three-cols">
-              {/* Left: PDF Document with "PDF only" label */}
-              <div className="material-col-left" aria-hidden="true">
-                <div className="material-pdf-graphic">
-                  <div className="pdf-doc-sheet">
-                    <span className="pdf-red-tag">PDF</span>
-                    <div className="pdf-sheet-lines">
-                      <span className="ps-line" />
-                      <span className="ps-line" />
-                      <span className="ps-line short" />
-                    </div>
-                  </div>
-                  <span className="pdf-only-badge">PDF only</span>
-                </div>
-              </div>
-
-              {/* Centre: Instructions */}
-              <div className="material-col-centre">
-                <p className="material-instruction-text">
-                  For now, you can use a PDF. Open it in Google Chrome, keep it
-                  in your browser and hit Start Studying.
-                </p>
-              </div>
-
-              {/* Right: Browser Window Illustration showing PDF in Chrome */}
-              <div className="material-col-right" aria-hidden="true">
-                <div className="browser-window-mini">
-                  <div className="browser-title-bar">
-                    <span className="browser-dot dot-red" />
-                    <span className="browser-dot dot-yellow" />
-                    <span className="browser-dot dot-green" />
-                    <span className="browser-tab-chip">notes.pdf</span>
-                  </div>
-                  <div className="browser-viewport-inner">
-                    <div className="browser-pdf-preview">
-                      <span className="bp-header" />
-                      <span className="bp-row" />
-                      <span className="bp-row" />
-                      <span className="bp-row half" />
-                    </div>
+                    <button
+                      type="button"
+                      className="btn-check-connection"
+                      onClick={handleCheckConnection}
+                      title="Check connection with installed extension"
+                      disabled={connectionStatus === EXTENSION_STATUS.CHECKING}
+                    >
+                      Check
+                    </button>
                   </div>
                 </div>
               </div>
             </div>
           </section>
         </div>
+
+        {/* AREA 3: Now, Open Your Study Material */}
+        <section className="area-study-material" aria-label="Study Material Requirement">
+          <h3 className="study-material-title">Now, open your study material</h3>
+
+          <div className="study-material-three-cols">
+            {/* Left: White PDF card with red document icon + "PDF only" inside */}
+            <div className="material-col-left" aria-hidden="true">
+              <div className="material-pdf-card">
+                <svg width="24" height="28" viewBox="0 0 26 30" fill="none">
+                  <path d="M2 3 C2 1.9 2.9 1 4 1 H17 L24 8 V27 C24 28.1 23.1 29 22 29 H4 C2.9 29 2 28.1 2 27 V3 Z" fill="#EC6553" />
+                  <path d="M17 1 V8 H24 L17 1 Z" fill="#C44434" />
+                  <path
+                    d="M12.5 11 C13.5 11 13.8 13.5 12.2 16.5 C10.8 19 8.8 21.4 9.9 22 C10.8 22.5 12.8 20.2 15.6 18.8 C17.6 17.8 18.8 18.6 18.1 19.6 C17.5 20.5 15.5 19.7 13.5 17.6 C12 16 11.4 11 12.5 11 Z"
+                    stroke="#FFFFFF"
+                    strokeWidth="1.4"
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+                </svg>
+                <span className="pdf-only-badge">PDF only</span>
+              </div>
+            </div>
+
+            {/* Centre: Instructions */}
+            <div className="material-col-centre">
+              <p className="material-instruction-text">
+                For now, you can use a PDF. Open it in Google Chrome, keep it
+                in your browser and hit Start Studying.
+              </p>
+            </div>
+
+            {/* Right: Browser Window Illustration showing PDF in Chrome */}
+            <div className="material-col-right" aria-hidden="true">
+              <div className="browser-window-mini">
+                <div className="browser-title-bar">
+                  <div className="browser-dots-left">
+                    <span className="browser-dot dot-blue" />
+                    <span className="browser-dot dot-slate" />
+                    <span className="browser-dot dot-slate" />
+                  </div>
+                  <svg width="11" height="11" viewBox="0 0 48 48" fill="none" className="browser-mini-chrome">
+                    <circle cx="24" cy="24" r="20" fill="#FBBC05" />
+                    <path d="M24 4 A20 20 0 0 1 41.3 14 H24 L15.3 29 L6.7 14 A20 20 0 0 1 24 4 Z" fill="#EA4335" />
+                    <path d="M6.7 14 A20 20 0 0 0 24 44 L32.7 29 L24 24 L15.3 29 L6.7 14 Z" fill="#34A853" />
+                    <circle cx="24" cy="24" r="9.5" fill="#FFFFFF" />
+                    <circle cx="24" cy="24" r="7.5" fill="#4285F4" />
+                  </svg>
+                </div>
+                <div className="browser-viewport-inner">
+                  <div className="browser-pdf-preview">
+                    <span className="bp-row short" />
+                    <span className="bp-row" />
+                    <span className="bp-row" />
+                    <span className="bp-row half" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
 
         {/* Bottom Banner Feedback if present */}
         {bannerFeedbackMessage && (
@@ -273,7 +298,7 @@ export default function SetupConnectCard({ onNavigate, onStartStudySession }) {
           </div>
         )}
 
-        {/* BOTTOM: Prominent Warm Butter-Yellow "Start Studying..." Banner */}
+        {/* BOTTOM: Prominent Warm Butter-Yellow "Start studying..." Banner */}
         <div
           className="start-studying-banner"
           onClick={handleStartStudying}
@@ -287,11 +312,11 @@ export default function SetupConnectCard({ onNavigate, onStartStudySession }) {
           }}
           aria-label="Start studying with CAMBER"
         >
-          {/* Left: Cheerful Camber mascot waving */}
+          {/* Left: Cheerful Camber mascot with flower crown */}
           <div className="banner-mascot-left">
             <img
-              src={camberWelcomeImg}
-              alt="Camber squirrel smiling and waving cheerily"
+              src={bannerMascotImg}
+              alt="Camber squirrel smiling cheerily"
               className="banner-mascot-img"
             />
           </div>
@@ -299,15 +324,17 @@ export default function SetupConnectCard({ onNavigate, onStartStudySession }) {
           {/* Right: Heading and Invitation */}
           <div className="banner-text-right">
             <h3 className="banner-heading">Start studying...</h3>
-            <p className="banner-subtext">CAMBER has got your back! ♥</p>
+            <p className="banner-subtext">
+              CAMBER has got your back! <span className="banner-heart" aria-hidden="true">♥</span>
+            </p>
           </div>
 
-          {/* Decorative Corner Foliage */}
+          {/* Decorative Corner Leaves */}
           <div className="banner-decor-plants" aria-hidden="true">
-            <svg width="40" height="30" viewBox="0 0 40 30" fill="none">
-              <path d="M10 26 Q18 16 26 12 C24 20 18 24 10 26 Z" fill="#7E9C79" opacity="0.8" />
-              <path d="M12 26 Q8 18 2 16 C6 22 10 24 12 26 Z" fill="#A9BC91" opacity="0.9" />
-              <circle cx="30" cy="18" r="3" fill="#E5B842" opacity="0.8" />
+            <svg width="36" height="28" viewBox="0 0 36 28" fill="none">
+              <path d="M18 24 C20 16 26 10 30 8 C29 14 24 20 18 24 Z" fill="#6E9A75" stroke="#4F7756" strokeWidth="1" />
+              <path d="M18 24 C15 17 9 14 5 13 C7 18 12 22 18 24 Z" fill="#8FB58D" stroke="#4F7756" strokeWidth="1" />
+              <path d="M18 26 L18 18" stroke="#4F7756" strokeWidth="1.2" strokeLinecap="round" />
             </svg>
           </div>
         </div>
