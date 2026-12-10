@@ -1,6 +1,38 @@
 import React from 'react';
-import camberLogo from '../../assets/camber-logo.png';
-import camberReadingImg from '../../assets/camber/camber-reading.png';
+import card1MascotImg from './assets/card1-mascot.png';
+
+/**
+ * Shared CAMBER double-leaf header badge matching the instruction booklet design.
+ */
+export function CamberLeafBadge() {
+  return (
+    <div className="card-brand-badge">
+      <svg
+        width="20"
+        height="18"
+        viewBox="0 0 24 22"
+        fill="none"
+        className="card-brand-leaf-svg"
+        aria-hidden="true"
+      >
+        <path
+          d="M11 18 C12 10 17 5 22 3 C21 10 17 15 11 18 Z"
+          fill="#6E9A75"
+          stroke="#4F7756"
+          strokeWidth="1.1"
+        />
+        <path
+          d="M11 18 C9 12 5 8 2 7 C4 13 7 16 11 18 Z"
+          fill="#8FB58D"
+          stroke="#4F7756"
+          strokeWidth="1.1"
+        />
+        <path d="M11 20 L11 14" stroke="#4F7756" strokeWidth="1.4" strokeLinecap="round" />
+      </svg>
+      <span className="card-brand-text">CAMBER</span>
+    </div>
+  );
+}
 
 /**
  * Card One: Welcome to CAMBER
